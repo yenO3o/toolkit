@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>📱 QR Code 產生 - ToolKit</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <header class="bg-white shadow-sm border-b">
+    <div class="max-w-4xl mx-auto px-4 py-4 flex items-center gap-4">
+      <a href="../index.html" class="text-blue-500 hover:text-blue-700">← 返回</a>
+      <h1 class="text-xl font-bold">📱 QR Code 產生器</h1>
+    </div>
+  </header>
+  <main class="max-w-4xl mx-auto px-4 py-8">
+    <div class="bg-white rounded-xl p-6 shadow-sm border">
+      <label class="block text-sm font-medium mb-2">輸入網址或文字</label>
+      <textarea id="qr-input" rows="3" placeholder="https://example.com" class="w-full border rounded-lg px-4 py-3"></textarea>
+
+      <div class="grid grid-cols-2 gap-4 mt-4">
+        <div>
+          <label class="block text-sm font-medium mb-1">大小</label>
+          <select id="qr-size" class="w-full border rounded-lg px-4 py-2">
+            <option value="128">128 x 128</option>
+            <option value="256" selected>256 x 256</option>
+            <option value="512">512 x 512</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">顏色</label>
+          <input type="color" id="qr-color" value="#000000" class="w-full h-10 border rounded-lg">
+        </div>
+      </div>
+
+      <button onclick="generate()" class="mt-4 w-full bg-blue-500 text-white py-3 rounded-lg font-medium hover:bg-blue-600">產生 QR Code</button>
+
+      <div class="mt-6 text-center">
+        <div id="qrcode" class="inline-block"></div>
+        <div id="download-btn" class="mt-4 hidden">
+          <button onclick="download()" class="px-6 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600">下載 PNG</button>
+        </div>
+      </div>
+    </div>
+  </main>
+  <script>
+    let qr = null;
+
+    function generate() {
+      const text = document.getElementById('qr-input').value.trim();
+      if (!text) { alert('請輸入內容'); return; }
+
+      const size = parseInt(document.getElementById('qr-size').value);
+      const color = document.getElementById('qr-color').value;
+      const container = document.getElementById('qrcode');
+      container.innerHTML = '';
+
+      qr = new QRCode(container, {
+        text: text,
+        width: size,
+        height: size,
+        colorDark: color,
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.H,
+      });
+
+      document.getElementById('download-btn').classList.remove('hidden');
+    }
+
+    function download() {
+      const canvas = document.querySelector('#qrcode canvas');
+      if (!canvas) return;
+      const link = document.createElement('a');
+      link.download = 'qrcode.png';
+      link.href = canvas.toDataURL();
+      link.click();
+    }
+  </script>
+</body>
+</html>

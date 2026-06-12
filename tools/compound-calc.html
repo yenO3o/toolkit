@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>📊 複利試算 - ToolKit</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <header class="bg-white shadow-sm border-b">
+    <div class="max-w-4xl mx-auto px-4 py-4 flex items-center gap-4">
+      <a href="../index.html" class="text-blue-500 hover:text-blue-700">← 返回</a>
+      <h1 class="text-xl font-bold">📊 複利試算</h1>
+    </div>
+  </header>
+  <main class="max-w-4xl mx-auto px-4 py-8">
+    <div class="bg-white rounded-xl p-6 shadow-sm border">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <label class="block text-sm font-medium mb-1">初始本金</label>
+          <input type="number" id="principal" value="100000" class="w-full border rounded-lg px-4 py-2">
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">每月定期投入</label>
+          <input type="number" id="monthly" value="10000" class="w-full border rounded-lg px-4 py-2">
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">年化報酬率 (%)</label>
+          <input type="number" id="rate" value="8" step="0.1" class="w-full border rounded-lg px-4 py-2">
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">投資年數</label>
+          <input type="number" id="years" value="20" class="w-full border rounded-lg px-4 py-2">
+        </div>
+      </div>
+
+      <button onclick="calculate()" class="mt-6 w-full bg-blue-500 text-white py-3 rounded-lg font-medium hover:bg-blue-600">開始試算</button>
+
+      <div id="result" class="mt-6 hidden">
+        <div class="grid grid-cols-3 gap-4 mb-6">
+          <div class="bg-blue-50 rounded-lg p-4 text-center">
+            <p class="text-sm text-blue-600">最終資產</p>
+            <p id="r-total" class="text-xl font-bold text-blue-800">-</p>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-4 text-center">
+            <p class="text-sm text-gray-600">投入本金</p>
+            <p id="r-invested" class="text-xl font-bold text-gray-800">-</p>
+          </div>
+          <div class="bg-green-50 rounded-lg p-4 text-center">
+            <p class="text-sm text-green-600">獲利</p>
+            <p id="r-profit" class="text-xl font-bold text-green-700">-</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead><tr class="bg-gray-100"><th class="p-2">年</th><th class="p-2">投入累計</th><th class="p-2">資產總值</th><th class="p-2">獲利</th></tr></thead>
+            <tbody id="table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+  <script>
+    function calculate() {
+      const principal = parseFloat(document.getElementById('principal').value);
+      const monthly = parseFloat(document.getElementById('monthly').value);
+      const annualRate = parseFloat(document.getElementById('rate').value) / 100;
+      const years = parseInt(document.getElementById('years').value);
+      const monthlyRate = annualRate / 12;
+
+      let balance = principal;
+      let totalInvested = principal;
+      const rows = [];
+
+      for (let y = 1; y <= years; y++) {
+        for (let m = 0; m < 12; m++) {
+          balance = balance * (1 + monthlyRate) + monthly;
+          totalInvested += monthly;
+        }
+        rows.push({ year: y, invested: totalInvested, balance: balance, profit: balance - totalInvested });
+      }
+
+      document.getElementById('result').classList.remove('hidden');
+      document.getElementById('r-total').textContent = `$${Math.round(balance).toLocaleString()}`;
+      document.getElementById('r-invested').textContent = `$${Math.round(totalInvested).toLocaleString()}`;
+      document.getElementById('r-profit').textContent = `+$${Math.round(balance - totalInvested).toLocaleString()}`;
+
+      document.getElementById('table-body').innerHTML = rows.map(r => `
+        <tr class="border-b"><td class="p-2 text-center">${r.year}</td><td class="p-2 text-right">$${Math.round(r.invested).toLocaleString()}</td><td class="p-2 text-right">$${Math.round(r.balance).toLocaleString()}</td><td class="p-2 text-right text-green-600">+$${Math.round(r.profit).toLocaleString()}</td></tr>
+      `).join('');
+    }
+  </script>
+</body>
+</html>

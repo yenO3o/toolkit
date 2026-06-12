@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🗜️ 圖片壓縮 - ToolKit</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <header class="bg-white shadow-sm border-b">
+    <div class="max-w-4xl mx-auto px-4 py-4 flex items-center gap-4">
+      <a href="../index.html" class="text-blue-500 hover:text-blue-700">← 返回</a>
+      <h1 class="text-xl font-bold">🗜️ 圖片極速壓縮</h1>
+    </div>
+  </header>
+  <main class="max-w-4xl mx-auto px-4 py-8">
+    <div class="bg-white rounded-xl p-6 shadow-sm border">
+      <!-- Upload Area -->
+      <div id="drop-zone" class="border-2 border-dashed border-gray-300 rounded-lg p-12 text-center cursor-pointer hover:border-blue-400 transition">
+        <p class="text-gray-500 text-lg">拖拽圖片到此處，或點擊選擇檔案</p>
+        <p class="text-gray-400 text-sm mt-2">支援 JPG, PNG, WEBP</p>
+        <input type="file" id="file-input" accept="image/*" multiple class="hidden">
+      </div>
+
+      <!-- Quality Slider -->
+      <div class="mt-6">
+        <label class="block text-sm font-medium text-gray-700 mb-2">壓縮品質：<span id="quality-value">80</span>%</label>
+        <input type="range" id="quality" min="10" max="100" value="80" class="w-full">
+      </div>
+
+      <!-- Results -->
+      <div id="results" class="mt-6 space-y-4 hidden">
+        <h3 class="font-semibold text-gray-700">壓縮結果：</h3>
+        <div id="results-list"></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('file-input');
+    const qualitySlider = document.getElementById('quality');
+    const qualityValue = document.getElementById('quality-value');
+
+    qualitySlider.addEventListener('input', () => qualityValue.textContent = qualitySlider.value);
+
+    dropZone.addEventListener('click', () => fileInput.click());
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('border-blue-400'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-blue-400'));
+    dropZone.addEventListener('drop', e => { e.preventDefault(); handleFiles(e.dataTransfer.files); });
+    fileInput.addEventListener('change', e => handleFiles(e.target.files));
+
+    function handleFiles(files) {
+      const results = document.getElementById('results');
+      const list = document.getElementById('results-list');
+      results.classList.remove('hidden');
+      list.innerHTML = '';
+
+      Array.from(files).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = img.width;
+            canvas.height = img.height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+
+            const quality = qualitySlider.value / 100;
+            canvas.toBlob(blob => {
+              const originalSize = file.size;
+              const compressedSize = blob.size;
+              const ratio = ((1 - compressedSize / originalSize) * 100).toFixed(1);
+
+              const item = document.createElement('div');
+              item.className = 'flex items-center justify-between bg-gray-50 rounded-lg p-4';
+              item.innerHTML = `
+                <div>
+                  <p class="font-medium">${file.name}</p>
+                  <p class="text-sm text-gray-500">${formatSize(originalSize)} → ${formatSize(compressedSize)} (減少 ${ratio}%)</p>
+                </div>
+                <a href="${URL.createObjectURL(blob)}" download="compressed_${file.name}" class="px-4 py-2 bg-blue-500 text-white rounded-lg text-sm hover:bg-blue-600">下載</a>
+              `;
+              list.appendChild(item);
+            }, 'image/jpeg', quality);
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function formatSize(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+  </script>
+</body>
+</html>

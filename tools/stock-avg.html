@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>⚖️ 平均成本計算 - ToolKit</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <header class="bg-white shadow-sm border-b">
+    <div class="max-w-4xl mx-auto px-4 py-4 flex items-center gap-4">
+      <a href="../index.html" class="text-blue-500 hover:text-blue-700">← 返回</a>
+      <h1 class="text-xl font-bold">⚖️ 平均成本計算</h1>
+    </div>
+  </header>
+  <main class="max-w-4xl mx-auto px-4 py-8">
+    <div class="bg-white rounded-xl p-6 shadow-sm border">
+      <p class="text-sm text-gray-500 mb-4">輸入每次買進的價格和張數，計算平均成本</p>
+      <div id="entries">
+        <div class="grid grid-cols-12 gap-2 mb-2 text-sm font-medium text-gray-600">
+          <div class="col-span-1">#</div><div class="col-span-5">買入價格</div><div class="col-span-4">張數</div><div class="col-span-2"></div>
+        </div>
+      </div>
+      <button onclick="addRow()" class="mt-2 text-blue-500 text-sm hover:text-blue-700">+ 新增一筆</button>
+
+      <button onclick="calc()" class="mt-6 w-full bg-blue-500 text-white py-3 rounded-lg font-medium hover:bg-blue-600">計算平均成本</button>
+
+      <div id="result" class="mt-6 hidden">
+        <div class="grid grid-cols-3 gap-4">
+          <div class="bg-blue-50 rounded-lg p-4 text-center">
+            <p class="text-sm text-blue-600">平均成本</p>
+            <p id="r-avg" class="text-2xl font-bold text-blue-800">-</p>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-4 text-center">
+            <p class="text-sm text-gray-600">總張數</p>
+            <p id="r-shares" class="text-xl font-bold">-</p>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-4 text-center">
+            <p class="text-sm text-gray-600">總投入</p>
+            <p id="r-total" class="text-xl font-bold">-</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <script>
+    let rowCount = 0;
+    function addRow() {
+      rowCount++;
+      const div = document.createElement('div');
+      div.className = 'grid grid-cols-12 gap-2 mb-2 items-center entry-row';
+      div.innerHTML = `
+        <div class="col-span-1 text-sm text-gray-500">${rowCount}</div>
+        <input type="number" class="col-span-5 border rounded px-3 py-2 entry-price" placeholder="價格" step="0.01">
+        <input type="number" class="col-span-4 border rounded px-3 py-2 entry-shares" placeholder="張數" value="1">
+        <button onclick="this.parentElement.remove()" class="col-span-2 text-red-400 hover:text-red-600 text-sm">刪除</button>
+      `;
+      document.getElementById('entries').appendChild(div);
+    }
+
+    function calc() {
+      const rows = document.querySelectorAll('.entry-row');
+      let totalCost = 0, totalShares = 0;
+      rows.forEach(row => {
+        const price = parseFloat(row.querySelector('.entry-price').value) || 0;
+        const shares = parseFloat(row.querySelector('.entry-shares').value) || 0;
+        totalCost += price * shares * 1000;
+        totalShares += shares;
+      });
+      if (totalShares === 0) { alert('請至少輸入一筆'); return; }
+      const avg = totalCost / (totalShares * 1000);
+
+      document.getElementById('result').classList.remove('hidden');
+      document.getElementById('r-avg').textContent = '$' + avg.toFixed(2);
+      document.getElementById('r-shares').textContent = totalShares + ' 張';
+      document.getElementById('r-total').textContent = '$' + totalCost.toLocaleString();
+    }
+
+    // Add 3 default rows
+    addRow(); addRow(); addRow();
+  </script>
+</body>
+</html>

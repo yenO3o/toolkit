@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>📷 證件照產生器 - ToolKit</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <header class="bg-white shadow-sm border-b">
+    <div class="max-w-4xl mx-auto px-4 py-4 flex items-center gap-4">
+      <a href="../index.html" class="text-blue-500 hover:text-blue-700">← 返回</a>
+      <h1 class="text-xl font-bold">📷 證件照排版（4x6 沖印）</h1>
+    </div>
+  </header>
+  <main class="max-w-4xl mx-auto px-4 py-8">
+    <div class="bg-white rounded-xl p-6 shadow-sm border">
+      <div class="border-2 border-dashed border-gray-300 rounded-lg p-12 text-center cursor-pointer hover:border-blue-400" onclick="document.getElementById('file').click()">
+        <p class="text-gray-500">上傳一張證件照（建議正面、白底）</p>
+        <input type="file" id="file" accept="image/*" class="hidden">
+      </div>
+      <div class="mt-4 grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div>
+          <label class="block text-sm font-medium mb-1">尺寸</label>
+          <select id="size" class="w-full border rounded-lg px-3 py-2">
+            <option value="1x1.5">1吋 (2.5x3.5cm)</option>
+            <option value="2x2.5" selected>2吋 (3.5x4.5cm)</option>
+            <option value="2x2">美簽 (5x5cm)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">背景色</label>
+          <select id="bg-color" class="w-full border rounded-lg px-3 py-2">
+            <option value="#ffffff">白色</option>
+            <option value="#dceeff">淺藍</option>
+            <option value="#cccccc">灰色</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">排列</label>
+          <select id="layout" class="w-full border rounded-lg px-3 py-2">
+            <option value="2x3">2x3（6張）</option>
+            <option value="2x4">2x4（8張）</option>
+            <option value="3x4">3x4（12張）</option>
+          </select>
+        </div>
+        <div class="flex items-end">
+          <button onclick="generate()" class="w-full px-4 py-2 bg-blue-500 text-white rounded-lg">產生</button>
+        </div>
+      </div>
+
+      <div class="mt-6 text-center">
+        <canvas id="canvas" class="border rounded hidden max-w-full"></canvas>
+        <button id="dl-btn" onclick="download()" class="mt-4 px-6 py-2 bg-green-500 text-white rounded-lg hidden">下載 4x6 沖印檔</button>
+      </div>
+    </div>
+  </main>
+  <script>
+    let img = null;
+    document.getElementById('file').addEventListener('change', e => {
+      const reader = new FileReader();
+      reader.onload = ev => { img = new Image(); img.onload = () => generate(); img.src = ev.target.result; };
+      reader.readAsDataURL(e.target.files[0]);
+    });
+
+    function generate() {
+      if (!img) return;
+      const canvas = document.getElementById('canvas');
+      // 4x6 inch at 300dpi = 1200x1800 px
+      const DPI = 300;
+      canvas.width = 4 * DPI; canvas.height = 6 * DPI;
+      const ctx = canvas.getContext('2d');
+
+      const bgColor = document.getElementById('bg-color').value;
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const layout = document.getElementById('layout').value.split('x').map(Number);
+      const cols = layout[0], rows = layout[1];
+      const cellW = canvas.width / cols;
+      const cellH = canvas.height / rows;
+      const padding = 10;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const x = c * cellW + padding;
+          const y = r * cellH + padding;
+          const w = cellW - padding * 2;
+          const h = cellH - padding * 2;
+
+          // Maintain aspect ratio
+          const imgRatio = img.width / img.height;
+          const cellRatio = w / h;
+          let sw, sh, sx, sy;
+          if (imgRatio > cellRatio) {
+            sh = img.height; sw = sh * cellRatio;
+            sx = (img.width - sw) / 2; sy = 0;
+          } else {
+            sw = img.width; sh = sw / cellRatio;
+            sx = 0; sy = (img.height - sh) / 2;
+          }
+          ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+        }
+      }
+
+      canvas.classList.remove('hidden');
+      document.getElementById('dl-btn').classList.remove('hidden');
+    }
+
+    function download() {
+      const link = document.createElement('a');
+      link.download = 'id_photo_4x6.jpg';
+      link.href = document.getElementById('canvas').toDataURL('image/jpeg', 0.95);
+      link.click();
+    }
+  </script>
+</body>
+</html>

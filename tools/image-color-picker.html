@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎨 色彩擷取 - ToolKit</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <header class="bg-white shadow-sm border-b">
+    <div class="max-w-4xl mx-auto px-4 py-4 flex items-center gap-4">
+      <a href="../index.html" class="text-blue-500 hover:text-blue-700">← 返回</a>
+      <h1 class="text-xl font-bold">🎨 圖片色彩擷取</h1>
+    </div>
+  </header>
+  <main class="max-w-4xl mx-auto px-4 py-8">
+    <div class="bg-white rounded-xl p-6 shadow-sm border">
+      <div class="border-2 border-dashed border-gray-300 rounded-lg p-12 text-center cursor-pointer hover:border-blue-400" onclick="document.getElementById('file').click()">
+        <p class="text-gray-500">點擊上傳圖片，然後在圖片上點擊取色</p>
+        <input type="file" id="file" accept="image/*" class="hidden">
+      </div>
+
+      <div class="mt-6 flex flex-col md:flex-row gap-6">
+        <div class="flex-1">
+          <canvas id="canvas" class="max-w-full border rounded cursor-crosshair hidden"></canvas>
+        </div>
+        <div id="color-panel" class="w-full md:w-64 hidden">
+          <div id="color-preview" class="w-full h-24 rounded-lg border mb-4"></div>
+          <div class="space-y-2">
+            <div class="flex justify-between items-center bg-gray-50 p-2 rounded">
+              <span class="text-sm font-medium">HEX</span>
+              <span id="hex-val" class="font-mono text-sm cursor-pointer" onclick="copy(this)">-</span>
+            </div>
+            <div class="flex justify-between items-center bg-gray-50 p-2 rounded">
+              <span class="text-sm font-medium">RGB</span>
+              <span id="rgb-val" class="font-mono text-sm cursor-pointer" onclick="copy(this)">-</span>
+            </div>
+            <div class="flex justify-between items-center bg-gray-50 p-2 rounded">
+              <span class="text-sm font-medium">HSL</span>
+              <span id="hsl-val" class="font-mono text-sm cursor-pointer" onclick="copy(this)">-</span>
+            </div>
+          </div>
+          <p class="text-xs text-gray-400 mt-2">點擊色碼可複製</p>
+          <div id="history" class="mt-4">
+            <p class="text-sm font-medium mb-2">取色歷史：</p>
+            <div id="history-list" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <script>
+    let ctx;
+    document.getElementById('file').addEventListener('change', e => {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.getElementById('canvas');
+          const maxW = 500;
+          const scale = Math.min(maxW / img.width, 1);
+          canvas.width = img.width * scale; canvas.height = img.height * scale;
+          ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          canvas.classList.remove('hidden');
+          document.getElementById('color-panel').classList.remove('hidden');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(e.target.files[0]);
+    });
+
+    document.getElementById('canvas').addEventListener('click', e => {
+      if (!ctx) return;
+      const rect = e.target.getBoundingClientRect();
+      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+      const pixel = ctx.getImageData(x, y, 1, 1).data;
+      const [r, g, b] = pixel;
+      const hex = `#${r.toString(16).padStart(2,'0')}${g.toString(16).padStart(2,'0')}${b.toString(16).padStart(2,'0')}`;
+      const rgb = `rgb(${r}, ${g}, ${b})`;
+      const hsl = rgbToHsl(r, g, b);
+
+      document.getElementById('color-preview').style.background = hex;
+      document.getElementById('hex-val').textContent = hex;
+      document.getElementById('rgb-val').textContent = rgb;
+      document.getElementById('hsl-val').textContent = hsl;
+
+      const dot = document.createElement('div');
+      dot.className = 'w-6 h-6 rounded border cursor-pointer';
+      dot.style.background = hex;
+      dot.title = hex;
+      dot.onclick = () => { navigator.clipboard.writeText(hex); };
+      document.getElementById('history-list').prepend(dot);
+    });
+
+    function rgbToHsl(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+      const max = Math.max(r,g,b), min = Math.min(r,g,b);
+      let h, s, l = (max+min)/2;
+      if (max === min) { h = s = 0; }
+      else {
+        const d = max - min;
+        s = l > 0.5 ? d/(2-max-min) : d/(max+min);
+        if (max === r) h = (g-b)/d + (g<b?6:0);
+        else if (max === g) h = (b-r)/d + 2;
+        else h = (r-g)/d + 4;
+        h /= 6;
+      }
+      return `hsl(${Math.round(h*360)}, ${Math.round(s*100)}%, ${Math.round(l*100)}%)`;
+    }
+
+    function copy(el) { navigator.clipboard.writeText(el.textContent); el.style.color='green'; setTimeout(()=>el.style.color='',500); }
+  </script>
+</body>
+</html>

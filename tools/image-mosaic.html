@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🟦 馬賽克工具 - ToolKit</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <header class="bg-white shadow-sm border-b">
+    <div class="max-w-4xl mx-auto px-4 py-4 flex items-center gap-4">
+      <a href="../index.html" class="text-blue-500 hover:text-blue-700">← 返回</a>
+      <h1 class="text-xl font-bold">🟦 馬賽克工具</h1>
+    </div>
+  </header>
+  <main class="max-w-4xl mx-auto px-4 py-8">
+    <div class="bg-white rounded-xl p-6 shadow-sm border">
+      <div class="border-2 border-dashed border-gray-300 rounded-lg p-12 text-center cursor-pointer hover:border-blue-400" onclick="document.getElementById('file').click()">
+        <p class="text-gray-500">上傳圖片，然後用滑鼠塗抹要打馬賽克的區域</p>
+        <input type="file" id="file" accept="image/*" class="hidden">
+      </div>
+      <div class="mt-4 flex gap-4 items-center">
+        <label class="text-sm font-medium">馬賽克大小：</label>
+        <input type="range" id="block-size" min="5" max="40" value="15" class="flex-1" oninput="document.getElementById('bs-val').textContent=this.value+'px'">
+        <span id="bs-val" class="text-sm text-gray-500 w-12">15px</span>
+        <label class="text-sm font-medium">筆刷：</label>
+        <input type="range" id="brush-size" min="10" max="80" value="30" class="w-24" oninput="document.getElementById('br-val').textContent=this.value+'px'">
+        <span id="br-val" class="text-sm text-gray-500 w-12">30px</span>
+      </div>
+      <div class="mt-4">
+        <canvas id="canvas" class="max-w-full border rounded cursor-crosshair hidden"></canvas>
+      </div>
+      <div class="mt-4 flex gap-4">
+        <button onclick="download()" id="dl-btn" class="px-6 py-2 bg-green-500 text-white rounded-lg hidden">下載</button>
+        <button onclick="reset()" id="reset-btn" class="px-6 py-2 bg-gray-300 rounded-lg hidden">重置</button>
+      </div>
+    </div>
+  </main>
+  <script>
+    let img = null, ctx, isDrawing = false, original;
+    const canvas = document.getElementById('canvas');
+
+    document.getElementById('file').addEventListener('change', e => {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        img = new Image();
+        img.onload = () => {
+          const maxW = 700, scale = Math.min(maxW / img.width, 1);
+          canvas.width = img.width * scale; canvas.height = img.height * scale;
+          ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          original = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          canvas.classList.remove('hidden');
+          document.getElementById('dl-btn').classList.remove('hidden');
+          document.getElementById('reset-btn').classList.remove('hidden');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(e.target.files[0]);
+    });
+
+    canvas.addEventListener('mousedown', () => isDrawing = true);
+    canvas.addEventListener('mouseup', () => isDrawing = false);
+    canvas.addEventListener('mouseleave', () => isDrawing = false);
+    canvas.addEventListener('mousemove', e => { if (isDrawing) mosaic(e); });
+    canvas.addEventListener('click', e => mosaic(e));
+
+    function mosaic(e) {
+      if (!ctx) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+      const brush = parseInt(document.getElementById('brush-size').value);
+      const block = parseInt(document.getElementById('block-size').value);
+
+      const sx = Math.max(0, x - brush / 2), sy = Math.max(0, y - brush / 2);
+      const ex = Math.min(canvas.width, x + brush / 2), ey = Math.min(canvas.height, y + brush / 2);
+
+      for (let bx = sx; bx < ex; bx += block) {
+        for (let by = sy; by < ey; by += block) {
+          const w = Math.min(block, ex - bx), h = Math.min(block, ey - by);
+          const data = ctx.getImageData(bx, by, w, h).data;
+          let r = 0, g = 0, b = 0, count = 0;
+          for (let i = 0; i < data.length; i += 4) { r += data[i]; g += data[i+1]; b += data[i+2]; count++; }
+          ctx.fillStyle = `rgb(${r/count|0},${g/count|0},${b/count|0})`;
+          ctx.fillRect(bx, by, w, h);
+        }
+      }
+    }
+
+    function reset() { if (original && ctx) ctx.putImageData(original, 0, 0); }
+    function download() {
+      const link = document.createElement('a');
+      link.download = 'mosaic.png'; link.href = canvas.toDataURL('image/png'); link.click();
+    }
+  </script>
+</body>
+</html>

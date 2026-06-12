@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>📄 圖片轉 PDF - ToolKit</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <header class="bg-white shadow-sm border-b">
+    <div class="max-w-4xl mx-auto px-4 py-4 flex items-center gap-4">
+      <a href="../index.html" class="text-blue-500 hover:text-blue-700">← 返回</a>
+      <h1 class="text-xl font-bold">📄 圖片轉 PDF</h1>
+    </div>
+  </header>
+  <main class="max-w-4xl mx-auto px-4 py-8">
+    <div class="bg-white rounded-xl p-6 shadow-sm border">
+      <div class="border-2 border-dashed border-gray-300 rounded-lg p-12 text-center cursor-pointer hover:border-blue-400" onclick="document.getElementById('file').click()">
+        <p class="text-gray-500">點擊選擇多張圖片（可多選）</p>
+        <p class="text-gray-400 text-sm mt-1">支援 JPG, PNG, WEBP</p>
+        <input type="file" id="file" accept="image/*" multiple class="hidden">
+      </div>
+
+      <div id="preview" class="mt-6 hidden">
+        <h3 class="font-semibold mb-2">已選擇 <span id="count">0</span> 張圖片：</h3>
+        <div id="preview-list" class="flex flex-wrap gap-2 mb-4"></div>
+        <div class="flex gap-4 items-center">
+          <label class="text-sm font-medium">紙張方向：</label>
+          <select id="orientation" class="border rounded px-3 py-1">
+            <option value="p">直式</option>
+            <option value="l">橫式</option>
+          </select>
+          <button onclick="generatePDF()" class="px-6 py-2 bg-blue-500 text-white rounded-lg font-medium">產生 PDF</button>
+        </div>
+      </div>
+    </div>
+  </main>
+  <script>
+    let images = [];
+
+    document.getElementById('file').addEventListener('change', e => {
+      images = [];
+      const list = document.getElementById('preview-list');
+      list.innerHTML = '';
+      document.getElementById('preview').classList.remove('hidden');
+      document.getElementById('count').textContent = e.target.files.length;
+
+      Array.from(e.target.files).forEach((file, i) => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          images.push(ev.target.result);
+          const thumb = document.createElement('img');
+          thumb.src = ev.target.result;
+          thumb.className = 'w-20 h-20 object-cover rounded border';
+          list.appendChild(thumb);
+        };
+        reader.readAsDataURL(file);
+      });
+    });
+
+    function generatePDF() {
+      if (images.length === 0) return;
+      const { jsPDF } = window.jspdf;
+      const orientation = document.getElementById('orientation').value;
+      const pdf = new jsPDF(orientation, 'mm', 'a4');
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+
+      let loaded = 0;
+      images.forEach((src, i) => {
+        const img = new Image();
+        img.onload = () => {
+          if (i > 0) pdf.addPage();
+          const ratio = Math.min(pageW / img.width, pageH / img.height);
+          const w = img.width * ratio;
+          const h = img.height * ratio;
+          const x = (pageW - w) / 2;
+          const y = (pageH - h) / 2;
+          pdf.addImage(src, 'JPEG', x, y, w, h);
+          loaded++;
+          if (loaded === images.length) {
+            pdf.save('images.pdf');
+          }
+        };
+        img.src = src;
+      });
+    }
+  </script>
+</body>
+</html>

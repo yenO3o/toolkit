@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>📈 台股計算機 - ToolKit</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <header class="bg-white shadow-sm border-b">
+    <div class="max-w-4xl mx-auto px-4 py-4 flex items-center gap-4">
+      <a href="../index.html" class="text-blue-500 hover:text-blue-700">← 返回</a>
+      <h1 class="text-xl font-bold">📈 台股計算機</h1>
+    </div>
+  </header>
+  <main class="max-w-4xl mx-auto px-4 py-8">
+    <div class="bg-white rounded-xl p-6 shadow-sm border">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <label class="block text-sm font-medium mb-1">買入價格</label>
+          <input type="number" id="buy-price" placeholder="例：150" class="w-full border rounded-lg px-4 py-2" step="0.01">
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">賣出價格</label>
+          <input type="number" id="sell-price" placeholder="例：165" class="w-full border rounded-lg px-4 py-2" step="0.01">
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">張數</label>
+          <input type="number" id="shares" value="1" class="w-full border rounded-lg px-4 py-2">
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">手續費折扣</label>
+          <select id="discount" class="w-full border rounded-lg px-4 py-2">
+            <option value="1">無折扣 (0.1425%)</option>
+            <option value="0.6" selected>6 折</option>
+            <option value="0.5">5 折</option>
+            <option value="0.38">3.8 折</option>
+            <option value="0.28">2.8 折</option>
+          </select>
+        </div>
+      </div>
+
+      <button onclick="calculate()" class="mt-6 w-full bg-blue-500 text-white py-3 rounded-lg font-medium hover:bg-blue-600">計算損益</button>
+
+      <div id="result" class="mt-6 hidden">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div class="bg-gray-50 rounded-lg p-4 text-center">
+            <p class="text-sm text-gray-500">買入成本</p>
+            <p id="r-buy" class="text-lg font-bold text-gray-800">-</p>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-4 text-center">
+            <p class="text-sm text-gray-500">賣出收入</p>
+            <p id="r-sell" class="text-lg font-bold text-gray-800">-</p>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-4 text-center">
+            <p class="text-sm text-gray-500">手續費+稅</p>
+            <p id="r-fee" class="text-lg font-bold text-gray-800">-</p>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-4 text-center">
+            <p class="text-sm text-gray-500">淨損益</p>
+            <p id="r-profit" class="text-xl font-bold">-</p>
+          </div>
+        </div>
+        <div class="mt-4 bg-gray-50 rounded-lg p-4">
+          <p class="text-sm text-gray-600" id="r-detail"></p>
+        </div>
+      </div>
+    </div>
+  </main>
+  <script>
+    function calculate() {
+      const buyPrice = parseFloat(document.getElementById('buy-price').value);
+      const sellPrice = parseFloat(document.getElementById('sell-price').value);
+      const shares = parseInt(document.getElementById('shares').value) * 1000; // 張 → 股
+      const discount = parseFloat(document.getElementById('discount').value);
+
+      if (!buyPrice || !sellPrice) { alert('請輸入買賣價格'); return; }
+
+      const feeRate = 0.001425 * discount;
+      const taxRate = 0.003; // 證交稅
+
+      const buyCost = buyPrice * shares;
+      const sellRevenue = sellPrice * shares;
+      const buyFee = Math.round(buyCost * feeRate);
+      const sellFee = Math.round(sellRevenue * feeRate);
+      const tax = Math.round(sellRevenue * taxRate);
+      const totalFee = buyFee + sellFee + tax;
+      const profit = sellRevenue - buyCost - totalFee;
+      const roi = ((profit / buyCost) * 100).toFixed(2);
+
+      document.getElementById('result').classList.remove('hidden');
+      document.getElementById('r-buy').textContent = `$${buyCost.toLocaleString()}`;
+      document.getElementById('r-sell').textContent = `$${sellRevenue.toLocaleString()}`;
+      document.getElementById('r-fee').textContent = `$${totalFee.toLocaleString()}`;
+
+      const profitEl = document.getElementById('r-profit');
+      profitEl.textContent = `${profit >= 0 ? '+' : ''}$${profit.toLocaleString()}`;
+      profitEl.className = `text-xl font-bold ${profit >= 0 ? 'text-red-500' : 'text-green-500'}`;
+
+      document.getElementById('r-detail').innerHTML = 
+        `買入手續費：$${buyFee.toLocaleString()} | 賣出手續費：$${sellFee.toLocaleString()} | 證交稅：$${tax.toLocaleString()}<br>` +
+        `報酬率：${roi}%`;
+    }
+  </script>
+</body>
+</html>

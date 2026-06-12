@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🔄 圖片轉檔 - ToolKit</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <header class="bg-white shadow-sm border-b">
+    <div class="max-w-4xl mx-auto px-4 py-4 flex items-center gap-4">
+      <a href="../index.html" class="text-blue-500 hover:text-blue-700">← 返回</a>
+      <h1 class="text-xl font-bold">🔄 圖片轉檔</h1>
+    </div>
+  </header>
+  <main class="max-w-4xl mx-auto px-4 py-8">
+    <div class="bg-white rounded-xl p-6 shadow-sm border">
+      <div id="drop-zone" class="border-2 border-dashed border-gray-300 rounded-lg p-12 text-center cursor-pointer hover:border-blue-400">
+        <p class="text-gray-500 text-lg">拖拽圖片或點擊選擇</p>
+        <input type="file" id="file-input" accept="image/*" multiple class="hidden">
+      </div>
+
+      <div class="mt-6 flex items-center gap-4">
+        <label class="text-sm font-medium text-gray-700">輸出格式：</label>
+        <select id="format" class="border rounded-lg px-4 py-2">
+          <option value="image/png">PNG</option>
+          <option value="image/jpeg">JPG</option>
+          <option value="image/webp">WEBP</option>
+        </select>
+      </div>
+
+      <div id="results" class="mt-6 space-y-4 hidden">
+        <h3 class="font-semibold text-gray-700">轉檔結果：</h3>
+        <div id="results-list"></div>
+      </div>
+    </div>
+  </main>
+  <script>
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('file-input');
+    dropZone.addEventListener('click', () => fileInput.click());
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); });
+    dropZone.addEventListener('drop', e => { e.preventDefault(); convert(e.dataTransfer.files); });
+    fileInput.addEventListener('change', e => convert(e.target.files));
+
+    function convert(files) {
+      const format = document.getElementById('format').value;
+      const ext = format.split('/')[1];
+      const results = document.getElementById('results');
+      const list = document.getElementById('results-list');
+      results.classList.remove('hidden');
+      list.innerHTML = '';
+
+      Array.from(files).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = img.width;
+            canvas.height = img.height;
+            canvas.getContext('2d').drawImage(img, 0, 0);
+            canvas.toBlob(blob => {
+              const name = file.name.replace(/\.[^.]+$/, `.${ext}`);
+              const item = document.createElement('div');
+              item.className = 'flex items-center justify-between bg-gray-50 rounded-lg p-4';
+              item.innerHTML = `
+                <div>
+                  <p class="font-medium">${file.name} → ${name}</p>
+                  <p class="text-sm text-gray-500">${(blob.size/1024).toFixed(1)} KB</p>
+                </div>
+                <a href="${URL.createObjectURL(blob)}" download="${name}" class="px-4 py-2 bg-blue-500 text-white rounded-lg text-sm">下載</a>
+              `;
+              list.appendChild(item);
+            }, format, 0.92);
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+  </script>
+</body>
+</html>

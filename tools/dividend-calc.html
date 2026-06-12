@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>💵 殖利率試算 - ToolKit</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <header class="bg-white shadow-sm border-b">
+    <div class="max-w-4xl mx-auto px-4 py-4 flex items-center gap-4">
+      <a href="../index.html" class="text-blue-500 hover:text-blue-700">← 返回</a>
+      <h1 class="text-xl font-bold">💵 殖利率試算</h1>
+    </div>
+  </header>
+  <main class="max-w-4xl mx-auto px-4 py-8">
+    <div class="bg-white rounded-xl p-6 shadow-sm border">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <label class="block text-sm font-medium mb-1">買入價格（元）</label>
+          <input type="number" id="price" placeholder="150" class="w-full border rounded-lg px-4 py-2" step="0.01">
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">現金股利（元）</label>
+          <input type="number" id="cash-div" placeholder="5" class="w-full border rounded-lg px-4 py-2" step="0.01">
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">股票股利（元）</label>
+          <input type="number" id="stock-div" placeholder="0" value="0" class="w-full border rounded-lg px-4 py-2" step="0.01">
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">持有張數</label>
+          <input type="number" id="shares" value="1" class="w-full border rounded-lg px-4 py-2">
+        </div>
+      </div>
+      <button onclick="calc()" class="mt-6 w-full bg-blue-500 text-white py-3 rounded-lg font-medium hover:bg-blue-600">計算殖利率</button>
+
+      <div id="result" class="mt-6 hidden">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div class="bg-green-50 rounded-lg p-4 text-center">
+            <p class="text-sm text-green-600">現金殖利率</p>
+            <p id="r-cash-yield" class="text-xl font-bold text-green-700">-</p>
+          </div>
+          <div class="bg-blue-50 rounded-lg p-4 text-center">
+            <p class="text-sm text-blue-600">還原殖利率</p>
+            <p id="r-total-yield" class="text-xl font-bold text-blue-700">-</p>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-4 text-center">
+            <p class="text-sm text-gray-600">領到現金</p>
+            <p id="r-cash-total" class="text-lg font-bold">-</p>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-4 text-center">
+            <p class="text-sm text-gray-600">配到股數</p>
+            <p id="r-stock-total" class="text-lg font-bold">-</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <script>
+    function calc() {
+      const price = parseFloat(document.getElementById('price').value);
+      const cashDiv = parseFloat(document.getElementById('cash-div').value) || 0;
+      const stockDiv = parseFloat(document.getElementById('stock-div').value) || 0;
+      const shares = parseInt(document.getElementById('shares').value) || 1;
+      if (!price) { alert('請輸入買入價格'); return; }
+
+      const totalShares = shares * 1000;
+      const cashYield = ((cashDiv / price) * 100).toFixed(2);
+      const stockValue = (stockDiv / 10) * price;
+      const totalYield = (((cashDiv + stockValue) / price) * 100).toFixed(2);
+      const cashTotal = Math.round(cashDiv * totalShares);
+      const stockTotal = Math.round((stockDiv / 10) * totalShares);
+
+      document.getElementById('result').classList.remove('hidden');
+      document.getElementById('r-cash-yield').textContent = cashYield + '%';
+      document.getElementById('r-total-yield').textContent = totalYield + '%';
+      document.getElementById('r-cash-total').textContent = '$' + cashTotal.toLocaleString();
+      document.getElementById('r-stock-total').textContent = stockTotal.toLocaleString() + ' 股';
+    }
+  </script>
+</body>
+</html>

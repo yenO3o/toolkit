@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🛠️ ToolKit - 雲端工具箱</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .tool-card { transition: transform 0.2s, box-shadow 0.2s; }
+    .tool-card:hover { transform: translateY(-4px); box-shadow: 0 12px 24px rgba(0,0,0,0.1); }
+    .category-btn.active { background: #3b82f6; color: white; }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <!-- Header -->
+  <header class="bg-white shadow-sm border-b sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+      <h1 class="text-2xl font-bold text-gray-800">🛠️ ToolKit</h1>
+      <p class="text-gray-500 text-sm hidden md:block">您的雲端瑞士刀</p>
+    </div>
+  </header>
+
+  <!-- Category Filter -->
+  <div class="max-w-7xl mx-auto px-4 py-6">
+    <div class="flex flex-wrap gap-2 mb-8">
+      <button onclick="filterTools('all')" class="category-btn active px-4 py-2 rounded-full text-sm font-medium bg-blue-500 text-white">全部</button>
+      <button onclick="filterTools('image')" class="category-btn px-4 py-2 rounded-full text-sm font-medium bg-gray-200 text-gray-700">🖼️ 影像處理</button>
+      <button onclick="filterTools('finance')" class="category-btn px-4 py-2 rounded-full text-sm font-medium bg-gray-200 text-gray-700">💰 財經工具</button>
+    </div>
+
+    <!-- Tools Grid -->
+    <div id="tools-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+    </div>
+  </div>
+
+  <script>
+    const tools = [
+      // 影像處理
+      { name: '圖片壓縮', desc: '智慧壓縮圖片體積並保留畫質', icon: '🗜️', category: 'image', file: 'tools/image-compress.html' },
+      { name: '圖片轉檔', desc: '支援 JPG, PNG, WEBP 格式互轉', icon: '🔄', category: 'image', file: 'tools/image-convert.html' },
+      { name: '圖片裁切', desc: '線上裁切圖片，支援自由縮放', icon: '✂️', category: 'image', file: 'tools/image-crop.html' },
+      { name: '圖片分割', desc: '切成九宮格或自訂行列數', icon: '🔲', category: 'image', file: 'tools/image-split.html' },
+      { name: '浮水印製作', desc: '加上文字或圖片浮水印', icon: '💧', category: 'image', file: 'tools/image-watermark.html' },
+      { name: '色彩擷取', desc: '從圖片任意位置擷取顏色', icon: '🎨', category: 'image', file: 'tools/image-color-picker.html' },
+      { name: '馬賽克工具', desc: '保護個資，快速打馬賽克', icon: '🟦', category: 'image', file: 'tools/image-mosaic.html' },
+      { name: '圖片轉 PDF', desc: '多張圖片合併為 PDF', icon: '📄', category: 'image', file: 'tools/images-to-pdf.html' },
+      { name: 'SVG 編輯器', desc: '線上編輯 SVG 向量圖', icon: '🖌️', category: 'image', file: 'tools/svg-editor.html' },
+      { name: '證件照產生器', desc: '自動排版 4x6 證件照', icon: '📷', category: 'image', file: 'tools/id-photo.html' },
+      { name: 'YT 縮圖下載', desc: '一鍵下載 YouTube 高清縮圖', icon: '▶️', category: 'image', file: 'tools/yt-thumbnail.html' },
+      { name: 'QR Code 產生', desc: '製作網址、文字二維碼', icon: '📱', category: 'image', file: 'tools/qrcode.html' },
+      // 財經工具
+      { name: '即時匯率', desc: '全球匯率即時換算', icon: '💱', category: 'finance', file: 'tools/currency.html' },
+      { name: '台股美股查詢', desc: '即時股價、漲跌、成交量', icon: '📈', category: 'finance', file: 'tools/stock-query.html' },
+      { name: '台股計算機', desc: '買賣損益與手續費試算', icon: '🧮', category: 'finance', file: 'tools/stock-calc.html' },
+      { name: '殖利率試算', desc: '現金與股票股利殖利率', icon: '💵', category: 'finance', file: 'tools/dividend-calc.html' },
+      { name: '複利試算', desc: '定期定額，見證複利力量', icon: '📊', category: 'finance', file: 'tools/compound-calc.html' },
+      { name: '平均成本計算', desc: '分批買進的平均成本', icon: '⚖️', category: 'finance', file: 'tools/stock-avg.html' },
+      { name: '房貸試算', desc: '本息攤還、每月應繳金額', icon: '🏠', category: 'finance', file: 'tools/loan-calc.html' },
+      { name: '數字轉大寫', desc: '阿拉伯數字轉國字大寫', icon: '🔢', category: 'finance', file: 'tools/number-chinese.html' },
+    ];
+
+    function renderTools(filter = 'all') {
+      const grid = document.getElementById('tools-grid');
+      const filtered = filter === 'all' ? tools : tools.filter(t => t.category === filter);
+      grid.innerHTML = filtered.map(tool => `
+        <a href="${tool.file}" class="tool-card block bg-white rounded-xl p-5 border border-gray-100 shadow-sm cursor-pointer">
+          <div class="text-3xl mb-3">${tool.icon}</div>
+          <h3 class="font-semibold text-gray-800 mb-1">${tool.name}</h3>
+          <p class="text-sm text-gray-500">${tool.desc}</p>
+        </a>
+      `).join('');
+    }
+
+    function filterTools(category) {
+      document.querySelectorAll('.category-btn').forEach(btn => {
+        btn.classList.remove('active', 'bg-blue-500', 'text-white');
+        btn.classList.add('bg-gray-200', 'text-gray-700');
+      });
+      event.target.classList.add('active', 'bg-blue-500', 'text-white');
+      event.target.classList.remove('bg-gray-200', 'text-gray-700');
+      renderTools(category);
+    }
+
+    renderTools();
+  </script>
+</body>
+</html>

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>💱 即時匯率 - ToolKit</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <header class="bg-white shadow-sm border-b">
+    <div class="max-w-4xl mx-auto px-4 py-4 flex items-center gap-4">
+      <a href="../index.html" class="text-blue-500 hover:text-blue-700">← 返回</a>
+      <h1 class="text-xl font-bold">💱 即時匯率換算</h1>
+    </div>
+  </header>
+  <main class="max-w-4xl mx-auto px-4 py-8">
+    <div class="bg-white rounded-xl p-6 shadow-sm border">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+        <div>
+          <label class="block text-sm font-medium mb-1">金額</label>
+          <input type="number" id="amount" value="1000" class="w-full border rounded-lg px-4 py-3 text-lg">
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">從</label>
+          <select id="from-currency" class="w-full border rounded-lg px-4 py-3 text-lg">
+            <option value="TWD" selected>TWD 新台幣</option>
+            <option value="USD">USD 美元</option>
+            <option value="JPY">JPY 日圓</option>
+            <option value="EUR">EUR 歐元</option>
+            <option value="KRW">KRW 韓元</option>
+            <option value="CNY">CNY 人民幣</option>
+            <option value="GBP">GBP 英鎊</option>
+            <option value="AUD">AUD 澳幣</option>
+            <option value="HKD">HKD 港幣</option>
+            <option value="SGD">SGD 新加坡幣</option>
+            <option value="THB">THB 泰銖</option>
+            <option value="VND">VND 越南盾</option>
+            <option value="MYR">MYR 馬幣</option>
+            <option value="PHP">PHP 菲律賓披索</option>
+            <option value="CAD">CAD 加幣</option>
+            <option value="NZD">NZD 紐幣</option>
+            <option value="CHF">CHF 瑞士法郎</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">到</label>
+          <select id="to-currency" class="w-full border rounded-lg px-4 py-3 text-lg">
+            <option value="TWD">TWD 新台幣</option>
+            <option value="USD">USD 美元</option>
+            <option value="JPY" selected>JPY 日圓</option>
+            <option value="EUR">EUR 歐元</option>
+            <option value="KRW">KRW 韓元</option>
+            <option value="CNY">CNY 人民幣</option>
+            <option value="GBP">GBP 英鎊</option>
+            <option value="AUD">AUD 澳幣</option>
+            <option value="HKD">HKD 港幣</option>
+            <option value="SGD">SGD 新加坡幣</option>
+            <option value="THB">THB 泰銖</option>
+            <option value="VND">VND 越南盾</option>
+            <option value="MYR">MYR 馬幣</option>
+            <option value="PHP">PHP 菲律賓披索</option>
+            <option value="CAD">CAD 加幣</option>
+            <option value="NZD">NZD 紐幣</option>
+            <option value="CHF">CHF 瑞士法郎</option>
+          </select>
+        </div>
+      </div>
+
+      <button onclick="convert()" class="mt-4 w-full bg-blue-500 text-white py-3 rounded-lg font-medium hover:bg-blue-600">換算</button>
+
+      <div id="result" class="mt-6 text-center hidden">
+        <p class="text-3xl font-bold text-gray-800" id="result-text"></p>
+        <p class="text-sm text-gray-500 mt-2" id="rate-info"></p>
+      </div>
+
+      <!-- Quick rates -->
+      <div id="quick-rates" class="mt-8 hidden">
+        <h3 class="font-semibold text-gray-700 mb-4">💹 常用匯率（以 TWD 為基準）</h3>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3" id="rates-grid"></div>
+      </div>
+      <div class="mt-3 text-center">
+        <p class="text-xs text-gray-400" id="last-update"></p>
+        <button onclick="fetchRates()" class="text-xs text-blue-500 hover:text-blue-700">🔄 重新取得匯率</button>
+      </div>
+    </div>
+  </main>
+  <script>
+    let ratesData = null;
+
+    async function fetchRates() {
+      try {
+        // Primary: exchangerate.host (free, no key needed)
+        const res = await fetch('https://api.exchangerate-api.com/v4/latest/TWD');
+        if (res.ok) {
+          ratesData = await res.json();
+          showQuickRates();
+          showUpdateTime();
+          return;
+        }
+      } catch {}
+
+      try {
+        // Fallback: open.er-api.com
+        const res = await fetch('https://open.er-api.com/v6/latest/TWD');
+        if (res.ok) {
+          ratesData = await res.json();
+          showQuickRates();
+          showUpdateTime();
+          return;
+        }
+      } catch {}
+
+      // Hardcoded fallback (updated 2026-06-12)
+      ratesData = {
+        rates: {
+          TWD: 1, USD: 0.0309, JPY: 4.58, EUR: 0.0283, KRW: 43.2,
+          CNY: 0.224, GBP: 0.0244, AUD: 0.0479, HKD: 0.241, SGD: 0.0413, THB: 1.07
+        }
+      };
+      showQuickRates();
+      document.getElementById('last-update').textContent = '⚠️ 使用離線匯率（API 無法連線）';
+    }
+
+    function showUpdateTime() {
+      const now = new Date();
+      document.getElementById('last-update').textContent = `最後更新：${now.toLocaleString('zh-TW')}`;
+    }
+
+    function showQuickRates() {
+      if (!ratesData) return;
+      const grid = document.getElementById('rates-grid');
+      const quickRatesDiv = document.getElementById('quick-rates');
+      quickRatesDiv.classList.remove('hidden');
+
+      const popular = ['USD', 'JPY', 'EUR', 'KRW', 'CNY', 'GBP', 'AUD', 'HKD'];
+      const names = { USD:'美元', JPY:'日圓', EUR:'歐元', KRW:'韓元', CNY:'人民幣', GBP:'英鎊', AUD:'澳幣', HKD:'港幣' };
+
+      grid.innerHTML = popular.map(c => {
+        const rate = ratesData.rates[c];
+        const twdPer = (1 / rate).toFixed(2);
+        return `<div class="bg-gray-50 rounded-lg p-3 text-center">
+          <p class="text-sm text-gray-500">${names[c]}</p>
+          <p class="font-bold">1 ${c} = ${twdPer} TWD</p>
+        </div>`;
+      }).join('');
+    }
+
+    function convert() {
+      if (!ratesData) { alert('匯率資料載入中...'); return; }
+      const amount = parseFloat(document.getElementById('amount').value);
+      const from = document.getElementById('from-currency').value;
+      const to = document.getElementById('to-currency').value;
+
+      const fromRate = ratesData.rates[from];
+      const toRate = ratesData.rates[to];
+      const result = amount * (toRate / fromRate);
+
+      document.getElementById('result').classList.remove('hidden');
+      document.getElementById('result-text').textContent = `${amount.toLocaleString()} ${from} = ${result.toLocaleString(undefined, {maximumFractionDigits:2})} ${to}`;
+      document.getElementById('rate-info').textContent = `匯率：1 ${from} = ${(toRate/fromRate).toFixed(4)} ${to}`;
+    }
+
+    fetchRates();
+  </script>
+</body>
+</html>

@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>📈 台股美股即時查詢 - ToolKit</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <header class="bg-white shadow-sm border-b">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex items-center gap-4">
+      <a href="../index.html" class="text-blue-500 hover:text-blue-700">← 返回</a>
+      <h1 class="text-xl font-bold">📈 台股 / 美股即時查詢</h1>
+    </div>
+  </header>
+  <main class="max-w-5xl mx-auto px-4 py-8">
+    <div class="bg-white rounded-xl p-6 shadow-sm border">
+      <!-- Search -->
+      <div class="flex gap-2">
+        <input type="text" id="stock-input" placeholder="輸入股票代號（如 2330、AAPL、TSLA）" class="flex-1 border rounded-lg px-4 py-3 text-lg" onkeydown="if(event.key==='Enter')search()">
+        <button onclick="search()" class="px-6 py-3 bg-blue-500 text-white rounded-lg font-medium hover:bg-blue-600">查詢</button>
+      </div>
+
+      <!-- Quick buttons -->
+      <div class="mt-3 flex flex-wrap gap-2">
+        <span class="text-sm text-gray-500">熱門：</span>
+        <button onclick="quickSearch('2330')" class="px-3 py-1 bg-gray-100 rounded-full text-sm hover:bg-gray-200">2330 台積電</button>
+        <button onclick="quickSearch('2317')" class="px-3 py-1 bg-gray-100 rounded-full text-sm hover:bg-gray-200">2317 鴻海</button>
+        <button onclick="quickSearch('0050')" class="px-3 py-1 bg-gray-100 rounded-full text-sm hover:bg-gray-200">0050 元大50</button>
+        <button onclick="quickSearch('AAPL')" class="px-3 py-1 bg-gray-100 rounded-full text-sm hover:bg-gray-200">AAPL 蘋果</button>
+        <button onclick="quickSearch('TSLA')" class="px-3 py-1 bg-gray-100 rounded-full text-sm hover:bg-gray-200">TSLA 特斯拉</button>
+        <button onclick="quickSearch('NVDA')" class="px-3 py-1 bg-gray-100 rounded-full text-sm hover:bg-gray-200">NVDA 輝達</button>
+        <button onclick="quickSearch('MSFT')" class="px-3 py-1 bg-gray-100 rounded-full text-sm hover:bg-gray-200">MSFT 微軟</button>
+        <button onclick="quickSearch('GOOGL')" class="px-3 py-1 bg-gray-100 rounded-full text-sm hover:bg-gray-200">GOOGL Google</button>
+      </div>
+
+      <!-- Loading -->
+      <div id="loading" class="mt-6 text-center hidden">
+        <p class="text-gray-500">查詢中...</p>
+      </div>
+
+      <!-- Result -->
+      <div id="result" class="mt-6 hidden">
+        <!-- Stock header -->
+        <div class="flex items-baseline justify-between mb-4">
+          <div>
+            <h2 id="stock-name" class="text-2xl font-bold"></h2>
+            <p id="stock-symbol" class="text-sm text-gray-500"></p>
+          </div>
+          <div class="text-right">
+            <p id="stock-price" class="text-3xl font-bold"></p>
+            <p id="stock-change" class="text-lg font-medium"></p>
+          </div>
+        </div>
+
+        <!-- Details -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+          <div class="bg-gray-50 rounded-lg p-3">
+            <p class="text-xs text-gray-500">開盤</p>
+            <p id="d-open" class="font-semibold">-</p>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-3">
+            <p class="text-xs text-gray-500">最高</p>
+            <p id="d-high" class="font-semibold">-</p>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-3">
+            <p class="text-xs text-gray-500">最低</p>
+            <p id="d-low" class="font-semibold">-</p>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-3">
+            <p class="text-xs text-gray-500">昨收</p>
+            <p id="d-prev" class="font-semibold">-</p>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-3">
+            <p class="text-xs text-gray-500">成交量</p>
+            <p id="d-volume" class="font-semibold">-</p>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-3">
+            <p class="text-xs text-gray-500">成交金額</p>
+            <p id="d-turnover" class="font-semibold">-</p>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-3">
+            <p class="text-xs text-gray-500">市值</p>
+            <p id="d-cap" class="font-semibold">-</p>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-3">
+            <p class="text-xs text-gray-500">本益比</p>
+            <p id="d-pe" class="font-semibold">-</p>
+          </div>
+        </div>
+
+        <!-- 52 Week -->
+        <div class="bg-gray-50 rounded-lg p-4">
+          <p class="text-sm text-gray-500 mb-2">52 週區間</p>
+          <div class="relative h-4 bg-gray-200 rounded-full">
+            <div id="range-bar" class="absolute h-4 bg-blue-200 rounded-full"></div>
+            <div id="range-dot" class="absolute w-3 h-3 bg-blue-600 rounded-full top-0.5"></div>
+          </div>
+          <div class="flex justify-between mt-1">
+            <span id="w52-low" class="text-xs text-gray-500">-</span>
+            <span id="w52-high" class="text-xs text-gray-500">-</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Error -->
+      <div id="error" class="mt-6 text-center hidden">
+        <p class="text-red-500" id="error-msg"></p>
+      </div>
+    </div>
+
+    <!-- TWSE Market Overview -->
+    <div class="bg-white rounded-xl p-6 shadow-sm border mt-6">
+      <h3 class="font-semibold mb-4">🇹🇼 台股大盤即時</h3>
+      <div id="taiex-info" class="text-center text-gray-500">載入中...</div>
+    </div>
+  </main>
+
+  <script>
+    // CORS proxy options (try multiple in case one is down)
+    const PROXIES = [
+      'https://api.allorigins.win/raw?url=',
+      'https://corsproxy.io/?',
+      'https://api.codetabs.com/v1/proxy?quest=',
+    ];
+
+    async function fetchWithProxy(url) {
+      for (const proxy of PROXIES) {
+        try {
+          const res = await fetch(proxy + encodeURIComponent(url), { signal: AbortSignal.timeout(8000) });
+          if (res.ok) return res;
+        } catch {}
+      }
+      // Try direct (might work for some APIs)
+      return fetch(url, { signal: AbortSignal.timeout(8000) });
+    }
+
+    function quickSearch(symbol) {
+      document.getElementById('stock-input').value = symbol;
+      search();
+    }
+
+    async function search() {
+      const input = document.getElementById('stock-input').value.trim().toUpperCase();
+      if (!input) return;
+
+      document.getElementById('loading').classList.remove('hidden');
+      document.getElementById('result').classList.add('hidden');
+      document.getElementById('error').classList.add('hidden');
+
+      const isTW = /^\d{4,6}$/.test(input);
+
+      try {
+        if (isTW) {
+          await searchTWStock(input);
+        } else {
+          await searchUSStock(input);
+        }
+      } catch (err) {
+        showError(`查詢失敗：${err.message || '請稍後再試'}`);
+      }
+
+      document.getElementById('loading').classList.add('hidden');
+    }
+
+    async function searchTWStock(symbol) {
+      // Try TWSE API
+      const url = `https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=tse_${symbol}.tw&json=1&delay=0`;
+      const res = await fetchWithProxy(url);
+      const data = await res.json();
+
+      if (!data.msgArray || data.msgArray.length === 0) {
+        // Try OTC
+        const otcUrl = `https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=otc_${symbol}.tw&json=1&delay=0`;
+        const otcRes = await fetchWithProxy(otcUrl);
+        const otcData = await otcRes.json();
+        if (!otcData.msgArray || otcData.msgArray.length === 0) {
+          showError('找不到此股票代號');
+          return;
+        }
+        displayTWStock(otcData.msgArray[0]);
+        return;
+      }
+      displayTWStock(data.msgArray[0]);
+    }
+
+    function displayTWStock(stock) {
+      const price = parseFloat(stock.z) || parseFloat(stock.y) || 0; // z=成交價, y=昨收
+      const prevClose = parseFloat(stock.y) || 0;
+      const change = price - prevClose;
+      const changePct = prevClose ? ((change / prevClose) * 100).toFixed(2) : '0.00';
+      const open = parseFloat(stock.o) || 0;
+      const high = parseFloat(stock.h) || 0;
+      const low = parseFloat(stock.l) || 0;
+      const volume = parseInt(stock.v) || 0;
+
+      document.getElementById('stock-name').textContent = stock.n || stock.nf || symbol;
+      document.getElementById('stock-symbol').textContent = `${stock.c}.TW | 台灣證券交易所`;
+      document.getElementById('stock-price').textContent = price.toFixed(2);
+
+      const changeEl = document.getElementById('stock-change');
+      const isUp = change >= 0;
+      changeEl.textContent = `${isUp ? '▲' : '▼'} ${Math.abs(change).toFixed(2)} (${isUp ? '+' : ''}${changePct}%)`;
+      changeEl.className = `text-lg font-medium ${isUp ? 'text-red-500' : 'text-green-500'}`;
+      document.getElementById('stock-price').className = `text-3xl font-bold ${isUp ? 'text-red-500' : 'text-green-500'}`;
+
+      document.getElementById('d-open').textContent = open.toFixed(2);
+      document.getElementById('d-high').textContent = high.toFixed(2);
+      document.getElementById('d-low').textContent = low.toFixed(2);
+      document.getElementById('d-prev').textContent = prevClose.toFixed(2);
+      document.getElementById('d-volume').textContent = volume.toLocaleString() + ' 張';
+      document.getElementById('d-turnover').textContent = '-';
+      document.getElementById('d-cap').textContent = '-';
+      document.getElementById('d-pe').textContent = '-';
+      document.getElementById('w52-low').textContent = '-';
+      document.getElementById('w52-high').textContent = '-';
+
+      document.getElementById('result').classList.remove('hidden');
+    }
+
+    async function searchUSStock(symbol) {
+      // Yahoo Finance API
+      const url = `https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?interval=1d&range=1d`;
+      const res = await fetchWithProxy(url);
+      const data = await res.json();
+
+      if (!data.chart || !data.chart.result || data.chart.result.length === 0) {
+        showError('找不到此股票代號');
+        return;
+      }
+
+      const result = data.chart.result[0];
+      const meta = result.meta;
+      const quote = result.indicators?.quote?.[0];
+
+      const price = meta.regularMarketPrice || 0;
+      const prevClose = meta.chartPreviousClose || meta.previousClose || 0;
+      const change = price - prevClose;
+      const changePct = prevClose ? ((change / prevClose) * 100).toFixed(2) : '0.00';
+
+      document.getElementById('stock-name').textContent = meta.shortName || meta.symbol;
+      document.getElementById('stock-symbol').textContent = `${meta.symbol} | ${meta.exchangeName || 'US Market'}`;
+      document.getElementById('stock-price').textContent = `$${price.toFixed(2)}`;
+
+      const changeEl = document.getElementById('stock-change');
+      const isUp = change >= 0;
+      changeEl.textContent = `${isUp ? '▲' : '▼'} $${Math.abs(change).toFixed(2)} (${isUp ? '+' : ''}${changePct}%)`;
+      changeEl.className = `text-lg font-medium ${isUp ? 'text-red-500' : 'text-green-500'}`;
+      document.getElementById('stock-price').className = `text-3xl font-bold ${isUp ? 'text-red-500' : 'text-green-500'}`;
+
+      const open = quote?.open?.[0] || meta.regularMarketOpen || 0;
+      const high = quote?.high?.[0] || meta.regularMarketDayHigh || 0;
+      const low = quote?.low?.[0] || meta.regularMarketDayLow || 0;
+      const volume = meta.regularMarketVolume || 0;
+
+      document.getElementById('d-open').textContent = `$${open.toFixed(2)}`;
+      document.getElementById('d-high').textContent = `$${high.toFixed(2)}`;
+      document.getElementById('d-low').textContent = `$${low.toFixed(2)}`;
+      document.getElementById('d-prev').textContent = `$${prevClose.toFixed(2)}`;
+      document.getElementById('d-volume').textContent = formatVolume(volume);
+      document.getElementById('d-turnover').textContent = '-';
+
+      // Market cap
+      const cap = meta.marketCap;
+      document.getElementById('d-cap').textContent = cap ? formatMarketCap(cap) : '-';
+      document.getElementById('d-pe').textContent = '-';
+
+      // 52 week range
+      const w52High = meta.fiftyTwoWeekHigh || 0;
+      const w52Low = meta.fiftyTwoWeekLow || 0;
+      document.getElementById('w52-low').textContent = `$${w52Low.toFixed(2)}`;
+      document.getElementById('w52-high').textContent = `$${w52High.toFixed(2)}`;
+
+      if (w52High > w52Low) {
+        const pct = ((price - w52Low) / (w52High - w52Low)) * 100;
+        document.getElementById('range-bar').style.left = '0%';
+        document.getElementById('range-bar').style.width = '100%';
+        document.getElementById('range-dot').style.left = `${Math.min(100, Math.max(0, pct))}%`;
+      }
+
+      document.getElementById('result').classList.remove('hidden');
+    }
+
+    function showError(msg) {
+      document.getElementById('error').classList.remove('hidden');
+      document.getElementById('error-msg').textContent = msg;
+    }
+
+    function formatVolume(v) {
+      if (v >= 1e9) return (v / 1e9).toFixed(2) + 'B';
+      if (v >= 1e6) return (v / 1e6).toFixed(2) + 'M';
+      if (v >= 1e3) return (v / 1e3).toFixed(1) + 'K';
+      return v.toLocaleString();
+    }
+
+    function formatMarketCap(cap) {
+      if (cap >= 1e12) return '$' + (cap / 1e12).toFixed(2) + 'T';
+      if (cap >= 1e9) return '$' + (cap / 1e9).toFixed(2) + 'B';
+      if (cap >= 1e6) return '$' + (cap / 1e6).toFixed(0) + 'M';
+      return '$' + cap.toLocaleString();
+    }
+
+    // Load TAIEX on page load
+    async function loadTaiex() {
+      try {
+        const url = 'https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=tse_t00.tw&json=1&delay=0';
+        const res = await fetchWithProxy(url);
+        const data = await res.json();
+        if (data.msgArray && data.msgArray.length > 0) {
+          const taiex = data.msgArray[0];
+          const price = parseFloat(taiex.z) || 0;
+          const prev = parseFloat(taiex.y) || 0;
+          const change = price - prev;
+          const pct = prev ? ((change / prev) * 100).toFixed(2) : '0';
+          const isUp = change >= 0;
+          document.getElementById('taiex-info').innerHTML = `
+            <div class="flex items-center justify-center gap-6">
+              <div>
+                <p class="text-sm text-gray-500">加權指數</p>
+                <p class="text-2xl font-bold ${isUp ? 'text-red-500' : 'text-green-500'}">${price.toFixed(2)}</p>
+              </div>
+              <div>
+                <p class="text-sm text-gray-500">漲跌</p>
+                <p class="text-lg font-medium ${isUp ? 'text-red-500' : 'text-green-500'}">${isUp ? '▲' : '▼'} ${Math.abs(change).toFixed(2)} (${isUp?'+':''}${pct}%)</p>
+              </div>
+              <div>
+                <p class="text-sm text-gray-500">成交量</p>
+                <p class="text-lg font-medium">${parseInt(taiex.v).toLocaleString()} 億</p>
+              </div>
+            </div>
+          `;
+        }
+      } catch {
+        document.getElementById('taiex-info').textContent = '大盤資料暫時無法取得';
+      }
+    }
+
+    loadTaiex();
+  </script>
+</body>
+</html>

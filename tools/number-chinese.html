@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🔢 數字轉大寫 - ToolKit</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <header class="bg-white shadow-sm border-b">
+    <div class="max-w-4xl mx-auto px-4 py-4 flex items-center gap-4">
+      <a href="../index.html" class="text-blue-500 hover:text-blue-700">← 返回</a>
+      <h1 class="text-xl font-bold">🔢 數字轉大寫</h1>
+    </div>
+  </header>
+  <main class="max-w-4xl mx-auto px-4 py-8">
+    <div class="bg-white rounded-xl p-6 shadow-sm border">
+      <label class="block text-sm font-medium mb-2">輸入數字金額</label>
+      <input type="text" id="number-input" placeholder="例：1234567" class="w-full border rounded-lg px-4 py-3 text-2xl text-center" oninput="convert()">
+
+      <div id="result" class="mt-6 text-center">
+        <p class="text-sm text-gray-500 mb-2">國字大寫：</p>
+        <p id="chinese-result" class="text-2xl font-bold text-gray-800 bg-yellow-50 rounded-lg p-4 border border-yellow-200">-</p>
+        <button onclick="copyResult()" class="mt-3 px-4 py-2 bg-gray-200 rounded-lg text-sm hover:bg-gray-300">複製</button>
+      </div>
+    </div>
+  </main>
+  <script>
+    const digits = ['零', '壹', '貳', '參', '肆', '伍', '陸', '柒', '捌', '玖'];
+    const units = ['', '拾', '佰', '仟'];
+    const bigUnits = ['', '萬', '億', '兆'];
+
+    function convert() {
+      const input = document.getElementById('number-input').value.replace(/[,\s]/g, '');
+      if (!input || isNaN(input)) {
+        document.getElementById('chinese-result').textContent = '-';
+        return;
+      }
+
+      const num = parseInt(input);
+      if (num === 0) {
+        document.getElementById('chinese-result').textContent = '零元整';
+        return;
+      }
+
+      const result = numberToChinese(num) + '元整';
+      document.getElementById('chinese-result').textContent = result;
+    }
+
+    function numberToChinese(num) {
+      if (num === 0) return '零';
+
+      const str = num.toString();
+      const len = str.length;
+      let result = '';
+      let zeroFlag = false;
+
+      // Split into groups of 4
+      const groups = [];
+      for (let i = len; i > 0; i -= 4) {
+        groups.unshift(str.substring(Math.max(0, i - 4), i));
+      }
+
+      for (let g = 0; g < groups.length; g++) {
+        const group = groups[g];
+        const groupNum = parseInt(group);
+        if (groupNum === 0) continue;
+
+        const bigUnit = bigUnits[groups.length - 1 - g];
+        let groupStr = '';
+        let groupZero = false;
+
+        for (let i = 0; i < group.length; i++) {
+          const d = parseInt(group[i]);
+          const unit = units[group.length - 1 - i];
+
+          if (d === 0) {
+            groupZero = true;
+          } else {
+            if (groupZero || (g > 0 && groupStr === '' && result !== '')) {
+              groupStr += '零';
+            }
+            groupStr += digits[d] + unit;
+            groupZero = false;
+          }
+        }
+
+        result += groupStr + bigUnit;
+      }
+
+      return result;
+    }
+
+    function copyResult() {
+      const text = document.getElementById('chinese-result').textContent;
+      navigator.clipboard.writeText(text);
+      alert('已複製！');
+    }
+  </script>
+</body>
+</html>

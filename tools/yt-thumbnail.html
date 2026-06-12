@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>▶️ YT 縮圖下載 - ToolKit</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <header class="bg-white shadow-sm border-b">
+    <div class="max-w-4xl mx-auto px-4 py-4 flex items-center gap-4">
+      <a href="../index.html" class="text-blue-500 hover:text-blue-700">← 返回</a>
+      <h1 class="text-xl font-bold">▶️ YouTube 縮圖下載</h1>
+    </div>
+  </header>
+  <main class="max-w-4xl mx-auto px-4 py-8">
+    <div class="bg-white rounded-xl p-6 shadow-sm border">
+      <label class="block text-sm font-medium mb-2">輸入 YouTube 影片網址</label>
+      <div class="flex gap-2">
+        <input type="text" id="url-input" placeholder="https://www.youtube.com/watch?v=..." class="flex-1 border rounded-lg px-4 py-3">
+        <button onclick="getThumbnails()" class="px-6 py-3 bg-red-500 text-white rounded-lg font-medium hover:bg-red-600">取得縮圖</button>
+      </div>
+
+      <div id="results" class="mt-6 hidden">
+        <h3 class="font-semibold mb-4">可用縮圖：</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="thumbnails"></div>
+      </div>
+    </div>
+  </main>
+  <script>
+    function getVideoId(url) {
+      const patterns = [
+        /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&?#]+)/,
+        /^([a-zA-Z0-9_-]{11})$/,
+      ];
+      for (const p of patterns) {
+        const m = url.match(p);
+        if (m) return m[1];
+      }
+      return null;
+    }
+
+    function getThumbnails() {
+      const url = document.getElementById('url-input').value.trim();
+      const videoId = getVideoId(url);
+      if (!videoId) { alert('無效的 YouTube 網址'); return; }
+
+      const sizes = [
+        { name: 'HD (1280x720)', url: `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg` },
+        { name: 'SD (640x480)', url: `https://img.youtube.com/vi/${videoId}/sddefault.jpg` },
+        { name: 'HQ (480x360)', url: `https://img.youtube.com/vi/${videoId}/hqdefault.jpg` },
+        { name: 'MQ (320x180)', url: `https://img.youtube.com/vi/${videoId}/mqdefault.jpg` },
+      ];
+
+      const container = document.getElementById('thumbnails');
+      container.innerHTML = '';
+      document.getElementById('results').classList.remove('hidden');
+
+      sizes.forEach(s => {
+        const div = document.createElement('div');
+        div.className = 'border rounded-lg overflow-hidden';
+        div.innerHTML = `
+          <img src="${s.url}" class="w-full" onerror="this.parentElement.remove()">
+          <div class="p-3 flex justify-between items-center">
+            <span class="text-sm font-medium">${s.name}</span>
+            <a href="${s.url}" download target="_blank" class="px-3 py-1 bg-blue-500 text-white rounded text-sm">下載</a>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    }
+  </script>
+</body>
+</html>

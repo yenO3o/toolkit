@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>💧 浮水印製作 - ToolKit</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <header class="bg-white shadow-sm border-b">
+    <div class="max-w-4xl mx-auto px-4 py-4 flex items-center gap-4">
+      <a href="../index.html" class="text-blue-500 hover:text-blue-700">← 返回</a>
+      <h1 class="text-xl font-bold">💧 浮水印製作</h1>
+    </div>
+  </header>
+  <main class="max-w-4xl mx-auto px-4 py-8">
+    <div class="bg-white rounded-xl p-6 shadow-sm border">
+      <div class="border-2 border-dashed border-gray-300 rounded-lg p-12 text-center cursor-pointer hover:border-blue-400" onclick="document.getElementById('file').click()">
+        <p class="text-gray-500">點擊上傳圖片</p>
+        <input type="file" id="file" accept="image/*" class="hidden">
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+        <div>
+          <label class="block text-sm font-medium mb-1">浮水印文字</label>
+          <input type="text" id="wm-text" value="© My Photo" class="w-full border rounded-lg px-4 py-2">
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">字體大小</label>
+          <input type="range" id="wm-size" min="12" max="120" value="36" class="w-full" oninput="document.getElementById('size-val').textContent=this.value+'px'">
+          <span id="size-val" class="text-sm text-gray-500">36px</span>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">透明度</label>
+          <input type="range" id="wm-opacity" min="5" max="100" value="30" class="w-full" oninput="document.getElementById('op-val').textContent=this.value+'%'">
+          <span id="op-val" class="text-sm text-gray-500">30%</span>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">顏色</label>
+          <input type="color" id="wm-color" value="#ffffff" class="w-full h-10 border rounded">
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">位置</label>
+          <select id="wm-pos" class="w-full border rounded-lg px-4 py-2">
+            <option value="center">居中</option>
+            <option value="bottom-right">右下角</option>
+            <option value="bottom-left">左下角</option>
+            <option value="top-right">右上角</option>
+            <option value="tile">平鋪</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">旋轉角度</label>
+          <input type="number" id="wm-angle" value="-30" class="w-full border rounded-lg px-4 py-2">
+        </div>
+      </div>
+      <button onclick="apply()" class="mt-4 w-full bg-blue-500 text-white py-3 rounded-lg font-medium">套用浮水印</button>
+      <div class="mt-6 text-center">
+        <canvas id="canvas" class="max-w-full border rounded hidden"></canvas>
+        <button id="dl-btn" onclick="download()" class="mt-4 px-6 py-2 bg-green-500 text-white rounded-lg hidden">下載</button>
+      </div>
+    </div>
+  </main>
+  <script>
+    let img = null;
+    document.getElementById('file').addEventListener('change', e => {
+      const reader = new FileReader();
+      reader.onload = ev => { img = new Image(); img.onload = () => apply(); img.src = ev.target.result; };
+      reader.readAsDataURL(e.target.files[0]);
+    });
+
+    function apply() {
+      if (!img) return;
+      const canvas = document.getElementById('canvas');
+      canvas.width = img.width; canvas.height = img.height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+
+      const text = document.getElementById('wm-text').value;
+      const size = parseInt(document.getElementById('wm-size').value);
+      const opacity = parseInt(document.getElementById('wm-opacity').value) / 100;
+      const color = document.getElementById('wm-color').value;
+      const pos = document.getElementById('wm-pos').value;
+      const angle = parseInt(document.getElementById('wm-angle').value) * Math.PI / 180;
+
+      ctx.font = `${size}px Arial`;
+      ctx.fillStyle = color;
+      ctx.globalAlpha = opacity;
+
+      if (pos === 'tile') {
+        ctx.save();
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.rotate(angle);
+        const tw = ctx.measureText(text).width + 60;
+        for (let y = -canvas.height; y < canvas.height * 2; y += size * 3) {
+          for (let x = -canvas.width; x < canvas.width * 2; x += tw) {
+            ctx.fillText(text, x - canvas.width, y - canvas.height);
+          }
+        }
+        ctx.restore();
+      } else {
+        let x, y;
+        if (pos === 'center') { x = canvas.width / 2; y = canvas.height / 2; ctx.textAlign = 'center'; }
+        else if (pos === 'bottom-right') { x = canvas.width - 20; y = canvas.height - 20; ctx.textAlign = 'right'; }
+        else if (pos === 'bottom-left') { x = 20; y = canvas.height - 20; ctx.textAlign = 'left'; }
+        else { x = canvas.width - 20; y = size + 20; ctx.textAlign = 'right'; }
+        ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.fillText(text, 0, 0); ctx.restore();
+      }
+
+      ctx.globalAlpha = 1;
+      canvas.classList.remove('hidden');
+      document.getElementById('dl-btn').classList.remove('hidden');
+    }
+
+    function download() {
+      const link = document.createElement('a');
+      link.download = 'watermarked.png';
+      link.href = document.getElementById('canvas').toDataURL('image/png');
+      link.click();
+    }
+  </script>
+</body>
+</html>
